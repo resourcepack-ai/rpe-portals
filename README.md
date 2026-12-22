@@ -42,7 +42,7 @@ shipped inside the jar; the window is this plugin's own.
 | `/portals list` | Your pairs and where they lead | `portals.list` | Everyone |
 | `/portals open <world> <x y z yaw> <x y z yaw> [size]` | A pair at set places | `portals.open` | Ops |
 | `/portals closeall` | Take away every portal | `portals.closeall` | Ops |
-| `/portals reload` | Re-read `config.yml` | `portals.reload` | Ops |
+| `/portals reload` | Re-read `config.yml` and `messages.yml` | `portals.reload` | Ops |
 
 Right-clicking a portal opens or shuts it; sneaking and right-clicking takes it
 away. Walking through needs `portals.travel`. `portals.place.unlimited` lifts
@@ -73,6 +73,7 @@ you stand is worked out in the shader.
 | `window` | Reading the far side into maps, the block textures, and writing the shader |
 | `api` | The public API and its events |
 | `command`, `config` | `/portals` and `config.yml` |
+| `text` | Every message, out of `messages.yml` |
 | `platform`, `text` | What differs between Spigot and Paper, and sending MiniMessage on both |
 
 `src/main/resources/window/` holds the shader templates (`text.vsh`, `text.fsh`,

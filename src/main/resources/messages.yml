@@ -1,0 +1,91 @@
+# Everything Portals says, to translate or reword.
+#
+# Change the text in quotes, then run /portals reload.
+#
+#   {name}               A value the plugin fills in. Move it, repeat it or
+#                        leave it out, but keep its spelling.
+#   {count:item|items}   Picks a word by the number: "1 item", "2 items". Three
+#                        words are one, few and many, for Russian and the like.
+#   <red>  <#ff8800>     Colors and formatting (MiniMessage), everywhere but the
+#                        console section.
+#
+# {label} is the command as it was typed.
+#
+# An empty message ("") is not sent to chat at all. Start a line over by
+# deleting it: whatever is missing here is said in English.
+#
+# When an update adds or rewords messages this file gains them, and every line
+# you changed stays as you wrote it. Comments you add are not carried over; the
+# old file is kept as messages.yml.old.
+
+# ======================================================================
+# WHAT PLAYERS SEE
+# ======================================================================
+players:
+
+  # Marking, placing and taking away
+  marked: "<gold>✦</gold> <gray>Your portals will lead <white>here</white>, facing the way you are facing."
+  no-destination: "<gold>✦</gold> <gray>Mark where your portals lead first: stand there and run <white>/{label} mark</white>."
+  other-world: "<gold>✦</gold> <gray>Your mark is in another world, and you may not place a portal leading there."
+  too-close: "<gold>✦</gold> <gray>That is too close to where your portals lead. Go further away."
+  bad-size: "<gold>✦</gold> <gray>A ring is {min} to {max} blocks across."
+  none-near: "<gold>✦</gold> <gray>There is no portal near you."
+  removed: "<gold>✦</gold> <gray>Took the portal away."
+  removed-all: "<gold>✦</gold> <gray>Took away {count} of your portal pairs."
+
+  # /portals list. {state} is state-open or state-shut
+  list-empty: "<gold>✦</gold> <gray>You have no portals open."
+  list-header: "<gold>✦</gold> <gray>Your portals ({count}):"
+  list-line: "  <white>{here}</white> <gray>→</gray> <white>{there}</white> <gray>({state})"
+  state-open: "open"
+  state-shut: "shut"
+
+  # What went wrong, and the staff commands
+  not-loaded: "<red>The portal could not be drawn. Is the Portals content loaded (/rp reload)?"
+  no-permission: "<red>You do not have permission to do that."
+  players-only: "<red>Only a player can do that."
+  closed-all: "<gold>✦</gold> <gray>Took away {count} portal pairs."
+  reloaded: "<gold>✦</gold> <gray>Reloaded the config."
+  usage-place: "<red>/{label} place [size]"
+  usage-open: "<red>/{label} open <world> <x> <y> <z> <yaw> <x> <y> <z> <yaw> [size]"
+  no-world: "<red>No world called {world}"
+  not-numbers: "<red>Coordinates, yaws and the size are numbers."
+  debug-window: "window at {place}:"
+
+  # /portals on its own
+  help-header: "<gold>Portals</gold>"
+  help-mark: "  <white>/{label} mark</white> <gray>- your portals lead here"
+  help-place: "  <white>/{label} place</white> <gray>- open a pair in front of you"
+  help-toggle: "  <white>/{label} toggle</white> <gray>- open or shut the portal you are looking at"
+  help-remove: "  <white>/{label} remove [all]</white> <gray>- take that portal away, or all of yours"
+  help-list: "  <white>/{label} list</white> <gray>- your portals"
+  help-open: "  <white>/{label} open <world> <x y z yaw> <x y z yaw> [size]</white> <gray>- a pair at set places"
+  help-closeall: "  <white>/{label} closeall</white> <gray>- take away every portal"
+  help-reload: "  <white>/{label} reload</white> <gray>- re-read the config"
+  help-debug: "  <white>/{label} debug</white> <gray>- what every window holds"
+
+# ======================================================================
+# THE CONSOLE
+# Plain text: colors are not read here.
+# ======================================================================
+console:
+
+  # Starting
+  tagline: "Portals you can see and walk through."
+  commands: "/portals mark, then /portals place"
+  content-not-installed: "Could not install the Portals content: {error}"
+  no-shader-objects: "This server cannot place 3D shader objects (Minecraft 1.21.4+ is needed); the portals will not draw."
+  stray-rings: "Took away {count} stray portal {count:ring|rings}."
+
+  # What is seen through a portal
+  textures-off: "Block textures are off (textures.download: false): windows draw blocks in their map colors."
+  textures-downloading: "Downloading the Minecraft {version} client from Mojang for its block textures (once)..."
+  textures-not-downloaded: "Could not download the client jar; windows draw blocks in their map colors."
+  textures-unreadable: "The cached client jar is unreadable ({error}); delete it to download it again."
+  plants-off: "This server nudges plants differently from the window ({wrong} of 48 checked); plants seen through a portal may sit a little off."
+  maps-not-saved: "Could not save maps.yml: {error}"
+
+  # This file
+  messages:
+    not-read: "Could not read or write messages.yml, so the wording stays as it was: {error}"
+    not-yaml: "messages.yml is not valid YAML, so the wording stays as it was. {error}"

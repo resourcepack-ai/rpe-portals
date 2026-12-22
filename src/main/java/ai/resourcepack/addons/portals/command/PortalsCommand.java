@@ -7,6 +7,8 @@ import ai.resourcepack.addons.portals.place.Placer;
 import ai.resourcepack.addons.portals.portal.Pair;
 import ai.resourcepack.addons.portals.portal.PortalClicks;
 import ai.resourcepack.addons.portals.text.Text;
+import ai.resourcepack.addons.portals.text.Words;
+import ai.resourcepack.common.text.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.Command;
@@ -65,7 +67,7 @@ public final class PortalsCommand implements TabExecutor {
                 Player player = player(sender);
                 if (player == null) return true;
                 plugin.placer().mark(player);
-                say(sender, plugin.message("marked"));
+                say(sender, Words.player("marked"));
             }
             case "place" -> place(sender, label, args);
             case "toggle" -> {
@@ -73,7 +75,7 @@ public final class PortalsCommand implements TabExecutor {
                 if (player == null) return true;
                 Optional<Pair> pair = plugin.placer().nearest(player, REACH);
                 if (pair.isEmpty()) {
-                    say(sender, plugin.message("none-near"));
+                    say(sender, Words.player("none-near"));
                     return true;
                 }
                 if (!mine(player, pair.get()) && !allowed(sender, PortalClicks.TOGGLE_OTHERS)) return true;
@@ -85,43 +87,41 @@ public final class PortalsCommand implements TabExecutor {
                 if (args.length > 1 && args[1].equalsIgnoreCase("all")) {
                     List<Pair> mine = plugin.portals().ownedBy(player.getUniqueId());
                     for (Pair pair : mine) plugin.portals().takeAway(pair, player);
-                    say(sender, plugin.message("removed-all").replace("{count}", Integer.toString(mine.size())));
+                    say(sender, Words.player("removed-all", "count", mine.size()));
                     return true;
                 }
                 Optional<Pair> pair = plugin.placer().nearest(player, REACH);
                 if (pair.isEmpty()) {
-                    say(sender, plugin.message("none-near"));
+                    say(sender, Words.player("none-near"));
                     return true;
                 }
                 if (!mine(player, pair.get()) && !allowed(sender, PortalClicks.REMOVE_OTHERS)) return true;
                 plugin.portals().takeAway(pair.get(), player);
-                say(sender, plugin.message("removed"));
+                say(sender, Words.player("removed"));
             }
             case "list" -> {
                 Player player = player(sender);
                 if (player == null) return true;
                 List<Pair> mine = plugin.portals().ownedBy(player.getUniqueId());
                 if (mine.isEmpty()) {
-                    say(sender, plugin.message("list-empty"));
+                    say(sender, Words.player("list-empty"));
                     return true;
                 }
-                say(sender, plugin.message("list-header").replace("{count}", Integer.toString(mine.size())));
+                say(sender, Words.player("list-header", "count", mine.size()));
                 for (Pair pair : mine) {
-                    say(sender, plugin.message("list-line")
-                            .replace("{here}", where(pair.here().middle()))
-                            .replace("{there}", where(pair.there().middle()))
-                            .replace("{state}", plugin.message(pair.isOpen() ? "state-open" : "state-shut")));
+                    say(sender, Words.player("list-line", "here", where(pair.here().middle()),
+                            "there", where(pair.there().middle()), "state", Messages.markup(Words.player(pair.isOpen() ? "state-open" : "state-shut"))));
                 }
             }
             case "open" -> open(sender, label, args);
             case "closeall" -> {
                 int n = plugin.portals().pairs().size();
                 plugin.portals().closeAll(sender instanceof Player p ? p : null);
-                say(sender, plugin.message("closed-all").replace("{count}", Integer.toString(n)));
+                say(sender, Words.player("closed-all", "count", n));
             }
             case "reload" -> {
                 plugin.reloadSettings();
-                say(sender, plugin.message("reloaded"));
+                say(sender, Words.player("reloaded"));
             }
             case "debug" -> {
                 for (String line : plugin.windows().describe()) sender.sendMessage(line);
@@ -140,34 +140,33 @@ public final class PortalsCommand implements TabExecutor {
             try {
                 size = Double.parseDouble(args[1]);
             } catch (NumberFormatException e) {
-                say(sender, "<red>/" + label + " place [size]");
+                say(sender, Words.player("usage-place", "label", label));
                 return;
             }
             if (size < PortalOptions.MIN_SIZE || size > PortalOptions.MAX_SIZE) {
-                say(sender, plugin.message("bad-size")
-                        .replace("{min}", fmt(PortalOptions.MIN_SIZE)).replace("{max}", fmt(PortalOptions.MAX_SIZE)));
+                say(sender, Words.player("bad-size", "min", fmt(PortalOptions.MIN_SIZE), "max", fmt(PortalOptions.MAX_SIZE)));
                 return;
             }
         }
         switch (plugin.placer().place(player, size)) {
             case PLACED, CANCELLED -> {
             }
-            case NO_DESTINATION -> say(sender, plugin.message("no-destination").replace("{label}", label));
-            case OTHER_WORLD -> say(sender, plugin.message("other-world"));
-            case TOO_CLOSE -> say(sender, plugin.message("too-close"));
-            case NOT_LOADED -> say(sender, plugin.message("not-loaded"));
+            case NO_DESTINATION -> say(sender, Words.player("no-destination", "label", label));
+            case OTHER_WORLD -> say(sender, Words.player("other-world"));
+            case TOO_CLOSE -> say(sender, Words.player("too-close"));
+            case NOT_LOADED -> say(sender, Words.player("not-loaded"));
         }
     }
 
     /** /portals open <world> <x y z yaw> <x y z yaw> [size]: a pair at set places, for demos and command blocks. */
     private void open(CommandSender sender, String label, String[] args) {
         if (args.length != 10 && args.length != 11) {
-            say(sender, "<red>/" + label + " open <world> <x> <y> <z> <yaw> <x> <y> <z> <yaw> [size]");
+            say(sender, Words.player("usage-open", "label", label));
             return;
         }
         org.bukkit.World world = Bukkit.getWorld(args[1]);
         if (world == null) {
-            say(sender, "<red>No world called " + args[1]);
+            say(sender, Words.player("no-world", "world", args[1]));
             return;
         }
         Player by = sender instanceof Player p ? p : null;
@@ -177,9 +176,9 @@ public final class PortalsCommand implements TabExecutor {
             if (args.length == 11) options.size(Double.parseDouble(args[10]));
             plugin.portals().open(placeAt(world, args, 2), placeAt(world, args, 6), options.build(), by);
         } catch (NumberFormatException e) {
-            say(sender, "<red>Coordinates, yaws and the size are numbers.");
+            say(sender, Words.player("not-numbers"));
         } catch (IllegalStateException e) {
-            say(sender, plugin.message("not-loaded"));
+            say(sender, Words.player("not-loaded"));
         }
     }
 
@@ -189,10 +188,10 @@ public final class PortalsCommand implements TabExecutor {
     }
 
     private void help(CommandSender sender, String label) {
-        say(sender, plugin.message("help-header"));
+        say(sender, Words.player("help-header"));
         for (Map.Entry<String, String> e : VERBS.entrySet()) {
             if (!sender.hasPermission(e.getValue())) continue;
-            say(sender, plugin.message("help-" + e.getKey()).replace("{label}", label));
+            say(sender, Words.player("help-" + e.getKey(), "label", label));
         }
     }
 
@@ -202,7 +201,7 @@ public final class PortalsCommand implements TabExecutor {
 
     private Player player(CommandSender sender) {
         if (sender instanceof Player p) return p;
-        say(sender, plugin.message("players-only"));
+        say(sender, Words.player("players-only"));
         return null;
     }
 
@@ -216,7 +215,7 @@ public final class PortalsCommand implements TabExecutor {
 
     private boolean allowed(CommandSender sender, String node) {
         if (sender.hasPermission(node)) return true;
-        say(sender, plugin.message("no-permission"));
+        say(sender, Words.player("no-permission"));
         return false;
     }
 

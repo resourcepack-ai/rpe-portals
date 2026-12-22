@@ -1,5 +1,6 @@
 package ai.resourcepack.addons.portals.window;
 
+import ai.resourcepack.addons.portals.text.Words;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.bukkit.Bukkit;
@@ -49,18 +50,18 @@ public final class ClientAssets {
             return;
         }
         if (!download) {
-            plugin.getLogger().info("Block textures are off (textures.download: false): windows draw blocks in their map colours.");
+            plugin.getLogger().info(Words.console("textures-off"));
             return;
         }
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
-                plugin.getLogger().info("Downloading the Minecraft " + version + " client from Mojang for its block textures (once)...");
+                plugin.getLogger().info(Words.console("textures-downloading", "version", version));
                 fetch(version, file);
                 if (open(plugin, file)) {
                     Bukkit.getScheduler().runTask(plugin, whenReady);
                 }
             } catch (IOException | RuntimeException e) {
-                plugin.getLogger().log(Level.WARNING, "Could not download the client jar; windows draw blocks in their map colours.", e);
+                plugin.getLogger().log(Level.WARNING, Words.console("textures-not-downloaded"), e);
             }
         });
     }
@@ -70,7 +71,7 @@ public final class ClientAssets {
             jar = new ZipFile(file);
             return true;
         } catch (IOException e) {
-            plugin.getLogger().warning("The cached client jar is unreadable (" + e.getMessage() + "); delete it to download it again.");
+            plugin.getLogger().warning(Words.console("textures-unreadable", "error", e.getMessage()));
             return false;
         }
     }

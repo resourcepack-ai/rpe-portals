@@ -13,12 +13,14 @@ import org.bukkit.command.CommandSender;
  */
 public final class Text {
 
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    static final MiniMessage MM = MiniMessage.miniMessage();
 
     private Text() {
     }
 
+    /** Sends a message, unless there is nothing in it. */
     public static void send(CommandSender to, String miniMessage) {
+        if (miniMessage.isEmpty()) return;
         to.spigot().sendMessage(ComponentSerializer.deserialize(GsonComponentSerializer.gson().serialize(MM.deserialize(miniMessage))));
     }
 }

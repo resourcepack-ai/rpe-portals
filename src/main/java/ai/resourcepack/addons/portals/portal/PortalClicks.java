@@ -2,7 +2,7 @@ package ai.resourcepack.addons.portals.portal;
 
 import ai.resourcepack.addons.portals.window.WindowMaps;
 import ai.resourcepack.addons.portals.text.Text;
-import org.bukkit.configuration.file.FileConfiguration;
+import ai.resourcepack.addons.portals.text.Words;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -26,16 +26,10 @@ public final class PortalClicks implements Listener {
 
     private final Portals portals;
     private final WindowMaps windows;
-    private FileConfiguration messages;
 
-    public PortalClicks(Portals portals, WindowMaps windows, FileConfiguration messages) {
+    public PortalClicks(Portals portals, WindowMaps windows) {
         this.portals = portals;
         this.windows = windows;
-        this.messages = messages;
-    }
-
-    public void messages(FileConfiguration messages) {
-        this.messages = messages;
     }
 
     @EventHandler(ignoreCancelled = false)
@@ -71,6 +65,6 @@ public final class PortalClicks implements Listener {
     }
 
     private void say(Player player, String key) {
-        Text.send(player, java.util.Objects.requireNonNullElse(messages.getString("messages." + key), key));
+        Text.send(player, Words.player(key));
     }
 }

@@ -7,6 +7,7 @@ import ai.resourcepack.addons.portals.command.PortalsCommand;
 import ai.resourcepack.addons.portals.config.Settings;
 import ai.resourcepack.addons.portals.portal.PortalClicks;
 import ai.resourcepack.addons.portals.portal.Portals;
+import ai.resourcepack.addons.portals.text.Words;
 import ai.resourcepack.addons.portals.place.Placer;
 import ai.resourcepack.addons.portals.travel.Crossings;
 import ai.resourcepack.addons.portals.window.BlockLooks;
@@ -42,14 +43,14 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
     private WindowMaps windows;
     private Crossings crossings;
     private Placer placer;
-    private PortalClicks clicks;
 
     @Override
     public void onEnable() {
+        Words.load(this);
         ai.resourcepack.common.banner.StartupBanner banner = ai.resourcepack.common.banner.StartupBanner.begin(this)
                 .name("Portals")
                 .addonOf("RP Engine")
-                .tagline("Portals you can see and walk through.")
+                .tagline(Words.console("tagline"))
                 .docs("https://resourcepack.ai/docs/rp-engine/portals");
         saveDefaultConfig();
         settings = Settings.read(getConfig());
@@ -63,10 +64,10 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
                 engine.reload();
             }
         } catch (Exception e) {
-            getLogger().severe("Could not install the Portals content: " + e.getMessage());
+            getLogger().severe(Words.console("content-not-installed", "error", e.getMessage()));
         }
         if (!engine.shaderObjects().supported()) {
-            getLogger().warning("This server cannot place 3D shader objects (Minecraft 1.21.4+ is needed); the portals will not draw.");
+            getLogger().warning(Words.console("no-shader-objects"));
         }
         portals = new Portals(this, engine.shaderObjects(), settings);
         ClientAssets assets = new ClientAssets();
@@ -86,11 +87,10 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
         // Rings an older version saved with the world, before any pair exists.
         getServer().getScheduler().runTask(this, () -> {
             int stray = portals.sweep();
-            if (stray > 0) getLogger().info("Took away " + stray + " stray portal ring(s).");
+            if (stray > 0) getLogger().info(Words.console("stray-rings", "count", stray));
         });
         getServer().getPluginManager().registerEvents(crossings, this);
-        clicks = new PortalClicks(portals, windows, getConfig());
-        getServer().getPluginManager().registerEvents(clicks, this);
+        getServer().getPluginManager().registerEvents(new PortalClicks(portals, windows), this);
         PortalsCommand command = new PortalsCommand(this);
         Objects.requireNonNull(getCommand("portals")).setExecutor(command);
         Objects.requireNonNull(getCommand("portals")).setTabCompleter(command);
@@ -101,7 +101,7 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
             windows.tick();
         }, 1L, 1L);
         getServer().getServicesManager().register(PortalsApi.class, new PortalsService(this), this, ServicePriority.Normal);
-        banner.ok("Commands", "/portals mark, then /portals place");
+        banner.ok("Commands", Words.console("commands"));
         banner.print();
     }
 
@@ -113,11 +113,11 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
     }
 
     public void reloadSettings() {
+        Words.load(this);
         reloadConfig();
         settings = Settings.read(getConfig());
         portals.settings(settings);
         placer.settings(settings);
-        clicks.messages(getConfig());
     }
 
     public Settings settings() {
@@ -134,13 +134,6 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
 
     public Placer placer() {
         return placer;
-    }
-
-    public String message(String key) {
-        // Without a default here, so a key an older config.yml lacks falls back to
-        // the jar's own text rather than to the key itself.
-        String text = getConfig().getString("messages." + key);
-        return text == null ? key : text;
     }
 
     @EventHandler

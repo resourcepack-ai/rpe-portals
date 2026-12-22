@@ -1,5 +1,6 @@
 package ai.resourcepack.addons.portals.window;
 
+import ai.resourcepack.addons.portals.text.Words;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -140,8 +141,7 @@ public final class BlockLooks {
                     if (Math.abs(mine[0] - s[2]) > 1e-3 || Math.abs(mine[1] - s[3]) > 1e-3 || Math.abs(mine[2] - s[4]) > 1e-3) wrong++;
                 }
                 if (wrong > 0) {
-                    org.bukkit.Bukkit.getLogger().warning("[Portals] This server nudges plants differently from the window ("
-                            + wrong + " of 48 checked); plants seen through a portal may sit a little off.");
+                    org.bukkit.Bukkit.getLogger().warning("[Portals] " + Words.console("plants-off", "wrong", wrong));
                 }
             }
             return code;

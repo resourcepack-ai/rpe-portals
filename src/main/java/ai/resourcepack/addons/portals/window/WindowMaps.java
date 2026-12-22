@@ -1,5 +1,6 @@
 package ai.resourcepack.addons.portals.window;
 
+import ai.resourcepack.addons.portals.text.Words;
 import ai.resourcepack.addons.portals.platform.Ticks;
 import ai.resourcepack.addons.portals.portal.Frame;
 import ai.resourcepack.addons.portals.portal.Portal;
@@ -314,7 +315,7 @@ public final class WindowMaps {
         try {
             out.save(poolFile);
         } catch (IOException e) {
-            plugin.getLogger().warning("Could not save maps.yml: " + e.getMessage());
+            plugin.getLogger().warning(Words.console("maps-not-saved", "error", e.getMessage()));
         }
     }
 
@@ -893,7 +894,7 @@ public final class WindowMaps {
     public List<String> describe() {
         List<String> out = new ArrayList<>();
         for (Window w : windows.values()) {
-            StringBuilder b = new StringBuilder("window at " + w.portal.frame().middle().toVector() + ":");
+            StringBuilder b = new StringBuilder(Words.player("debug-window", "place", w.portal.frame().middle().toVector()));
             for (int k = 0; k < w.maps.size(); k++) {
                 b.append(" ").append(w.maps.get(k).getId()).append("v").append(w.layers.get(k).version);
             }
