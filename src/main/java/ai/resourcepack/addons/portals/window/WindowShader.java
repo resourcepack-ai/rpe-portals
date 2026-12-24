@@ -25,10 +25,10 @@ public final class WindowShader {
 
     /** @return whether anything changed, which is when the engine needs a reload. */
     public static boolean write(Path content, MapColours colours) throws IOException {
-        String common = fill(read("window/common.glsl"), colours.glsl());
+        Map<String, String> table = colours.glsl();
         boolean changed = false;
         for (String name : new String[]{"text.vsh", "text.fsh"}) {
-            String text = read("window/" + name).replace("@COMMON@", common);
+            String text = shader(name, table);
             Path file = content.resolve(OVERLAY + name);
             if (Files.isRegularFile(file) && Files.readString(file, StandardCharsets.UTF_8).equals(text)) continue;
             Files.createDirectories(file.getParent());
@@ -36,6 +36,11 @@ public final class WindowShader {
             changed = true;
         }
         return changed;
+    }
+
+    /** One stage, finished: {@code table} is what {@link MapColours#glsl} fills in. */
+    static String shader(String name, Map<String, String> table) throws IOException {
+        return read("window/" + name).replace("@COMMON@", fill(read("window/common.glsl"), table));
     }
 
     private static String fill(String text, Map<String, String> values) {
@@ -47,7 +52,8 @@ public final class WindowShader {
     private static String read(String resource) throws IOException {
         try (InputStream in = WindowShader.class.getClassLoader().getResourceAsStream(resource)) {
             if (in == null) throw new IOException("missing " + resource + " in the jar");
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            // The merge markers are read a line at a time, and a jar built on Windows can hold them with \r\n.
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
         }
     }
 }

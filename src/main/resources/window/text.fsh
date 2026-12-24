@@ -5,7 +5,6 @@
 #endif
 
 #moj_import <minecraft:dynamictransforms.glsl>
-#moj_import <minecraft:globals.glsl>
 
 uniform sampler2D Sampler0;
 
@@ -17,6 +16,12 @@ in float cylindricalVertexDistance;
 in vec4 vertexColor;
 in vec2 texCoord0;
 
+// Vanilla's shader with ours added round it. The rpai-merge lines mark what is
+// added, so RP Engine can put it in one file with another pack's text shader (a
+// HUD, a drawn dialog, a text effect): a client keeps only one copy.
+
+// rpai-merge:begin fragment-declarations v1
+#moj_import <minecraft:globals.glsl>
 in vec3 spwPos;
 flat in float spwOn;
 flat in vec3 spwCentre;
@@ -33,9 +38,44 @@ flat in float spwNearEnv;
 flat in vec3 spwFog;
 flat in ivec2 spwFarBlock;
 flat in float spwFarFacing;
+// rpai-merge:end fragment-declarations
+// rpai-merge:begin fragment-vanilla v1
+// #moj_import <minecraft:dynamictransforms.glsl>
+// uniform sampler2D Sampler0;
+// in vec4 vertexColor;
+// in vec2 texCoord0;
+// out vec4 fragColor;
+// rpai-merge:end fragment-vanilla
 
 out vec4 fragColor;
 
+void spw_vanilla_fragment() {
+#ifdef IS_GRAYSCALE
+    vec4 texColor = texture(Sampler0, texCoord0).rrrr;
+#else
+    vec4 texColor = texture(Sampler0, texCoord0);
+#endif
+
+#ifdef IS_SEE_THROUGH
+    vec4 color = texColor * vertexColor;
+#else
+    vec4 color = texColor * vertexColor * ColorModulator;
+#endif
+    if (color.a < 0.1) {
+        discard;
+    }
+
+#ifdef IS_SEE_THROUGH
+    fragColor = color * ColorModulator;
+#elif defined(IS_GUI)
+    fragColor = color;
+#else
+    fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+#endif
+}
+
+// rpai-merge:begin fragment-epilogue v1
+// rpai-merge:renames main spw_vanilla_fragment
 @COMMON@
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
@@ -717,33 +757,14 @@ void spw_window() {
 #endif
 
 void main() {
+    // A shader that writes gl_FragDepth anywhere must write it on every path.
+    gl_FragDepth = gl_FragCoord.z;
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     if (spwOn > 0.5) {
         spw_window();
         return;
     }
 #endif
-#ifdef IS_GRAYSCALE
-    vec4 texColor = texture(Sampler0, texCoord0).rrrr;
-#else
-    vec4 texColor = texture(Sampler0, texCoord0);
-#endif
-
-#ifdef IS_SEE_THROUGH
-    vec4 color = texColor * vertexColor;
-#else
-    vec4 color = texColor * vertexColor * ColorModulator;
-#endif
-    if (color.a < 0.1) {
-        discard;
-    }
-
-#ifdef IS_SEE_THROUGH
-    fragColor = color * ColorModulator;
-#elif defined(IS_GUI)
-    fragColor = color;
-#else
-    fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
-#endif
-    gl_FragDepth = gl_FragCoord.z;
+    spw_vanilla_fragment();
 }
+// rpai-merge:end fragment-epilogue

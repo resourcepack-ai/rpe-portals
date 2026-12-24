@@ -109,7 +109,7 @@ dependencies {
 
     // The small library every ResourcePack AI plugin shades in (the startup
     // banner, for one), relocated below so it never meets the engine's copy.
-    implementation 'ai.resourcepack:common:0.10.0'
+    implementation 'ai.resourcepack:common:0.11.1'
 
     // Every message is MiniMessage (config.yml). Paper has Adventure built in
     // and Spigot does not, so the plugin carries its own, relocated below so it
@@ -120,7 +120,9 @@ dependencies {
     }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.0'
+    testRuntimeOnly('org.spigotmc:spigot-api:1.21.4-R0.1-SNAPSHOT') { transitive = false }
     testRuntimeOnly 'org.yaml:snakeyaml:2.2'
+    testRuntimeOnly('com.google.code.gson:gson:2.11.0') { transitive = false }
 }
 
 test {

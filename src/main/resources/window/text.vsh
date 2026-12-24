@@ -7,7 +7,6 @@
 
 #moj_import <minecraft:dynamictransforms.glsl>
 #moj_import <minecraft:projection.glsl>
-#moj_import <minecraft:globals.glsl>
 
 in vec3 Position;
 in vec4 Color;
@@ -15,8 +14,6 @@ in vec2 UV0;
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
 in ivec2 UV2;
 #endif
-
-uniform sampler2D Sampler0;
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
 uniform sampler2D Sampler2;
@@ -27,6 +24,13 @@ out float cylindricalVertexDistance;
 out vec4 vertexColor;
 out vec2 texCoord0;
 
+// Vanilla's shader with ours added round it. The rpai-merge lines mark what is
+// added, so RP Engine can put it in one file with another pack's text shader (a
+// HUD, a drawn dialog, a text effect): a client keeps only one copy.
+
+// rpai-merge:begin vertex-declarations v1
+#moj_import <minecraft:globals.glsl>
+uniform sampler2D Sampler0;
 // The window: where this fragment is, in camera-relative world axes, and the
 // portal it belongs to, worked out once per vertex from the header.
 out vec3 spwPos;
@@ -45,7 +49,32 @@ flat out float spwNearEnv;
 flat out vec3 spwFog;
 flat out ivec2 spwFarBlock;
 flat out float spwFarFacing;
+// rpai-merge:end vertex-declarations
+// rpai-merge:begin vertex-vanilla v1
+// #moj_import <minecraft:dynamictransforms.glsl>
+// #moj_import <minecraft:projection.glsl>
+// in vec3 Position;
+// in vec4 Color;
+// in vec2 UV0;
+// out vec4 vertexColor;
+// out vec2 texCoord0;
+// rpai-merge:end vertex-vanilla
 
+void spw_vanilla_vertex() {
+    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+    sphericalVertexDistance = fog_spherical_distance(Position);
+    cylindricalVertexDistance = fog_cylindrical_distance(Position);
+    vertexColor = Color * sample_lightmap(Sampler2, UV2);
+#else
+    vertexColor = Color;
+#endif
+    texCoord0 = UV0;
+}
+
+// rpai-merge:begin vertex-epilogue v1
+// rpai-merge:renames main spw_vanilla_vertex
 @COMMON@
 
 // The eye, from the matrix that takes camera-relative world space to the
@@ -69,7 +98,7 @@ int spw_near(int v, int camera) {
 }
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+    spw_vanilla_vertex();
     spwPos = Position;
     spwOn = 0.0;
     spwCentre = vec3(0.0);
@@ -146,13 +175,5 @@ void main() {
         }
     }
 #endif
-
-#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
-    sphericalVertexDistance = fog_spherical_distance(Position);
-    cylindricalVertexDistance = fog_cylindrical_distance(Position);
-    vertexColor = Color * sample_lightmap(Sampler2, UV2);
-#else
-    vertexColor = Color;
-#endif
-    texCoord0 = UV0;
 }
+// rpai-merge:end vertex-epilogue
