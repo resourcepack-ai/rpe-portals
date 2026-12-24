@@ -34,12 +34,13 @@ public final class MapColours {
     private final int[] rgbById = new int[256];
     private final boolean[] opaque = new boolean[256];
     private final int[] symbolId = new int[SYMBOLS];
-    private final int[] symbolOf = new int[256];
+    /** Which symbol each colour is, in a form small enough for the shader to carry. */
+    private final SymbolHash hash;
     private final int mark0;
     private final int mark1;
     /** A map colour base's own colour (full brightness) to its id, for the horizon. */
     private final Map<Integer, Integer> idOfBase = new HashMap<>();
-    /** Sorted RGB to id, for the shader's binary search. */
+    /** RGB to id, in one order whatever the server. */
     private final TreeMap<Integer, Integer> idByRgb = new TreeMap<>();
 
     public MapColours() {
@@ -63,13 +64,18 @@ public final class MapColours {
         if (unique.size() < SYMBOLS + 2) {
             throw new IllegalStateException("Only " + unique.size() + " distinct map colours; the window needs " + (SYMBOLS + 2));
         }
-        java.util.Arrays.fill(symbolOf, -1);
-        for (int d = 0; d < SYMBOLS; d++) {
-            symbolId[d] = unique.get(d);
-            symbolOf[unique.get(d)] = d;
+        hash = SymbolHash.of(distinct.keySet().stream().mapToInt(Integer::intValue).toArray(), SYMBOLS);
+        List<Integer> spare = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> e : idByRgb.entrySet()) {
+            int symbol = hash.code(e.getKey());
+            if (symbol < SYMBOLS) {
+                symbolId[symbol] = e.getValue();
+            } else {
+                spare.add(e.getValue());
+            }
         }
-        mark0 = unique.get(SYMBOLS);
-        mark1 = unique.get(SYMBOLS + 1);
+        mark0 = spare.get(0);
+        mark1 = spare.get(1);
     }
 
     private static Map<Integer, Integer> invert(Map<Integer, Integer> rgbToId) {
@@ -204,71 +210,12 @@ public final class MapColours {
 
     /** The decode tables, as GLSL array bodies. */
     public Map<String, String> glsl() {
-        StringBuilder keys = new StringBuilder();
-        StringBuilder ids = new StringBuilder();
-        for (Map.Entry<Integer, Integer> e : idByRgb.entrySet()) {
-            if (keys.length() > 0) {
-                keys.append(',');
-                ids.append(',');
-            }
-            keys.append(e.getKey());
-            ids.append(e.getValue());
-        }
-        StringBuilder syms = new StringBuilder();
-        StringBuilder rgbs = new StringBuilder();
-        for (int id = 0; id < 256; id++) {
-            if (id > 0) {
-                syms.append(',');
-                rgbs.append(',');
-            }
-            syms.append(symbolOf[id]);
-            rgbs.append(rgbById[id]);
-        }
-        // A hash table from a texel's colour to its map colour id, so the shader
-        // reads one or two entries rather than binary-searching 244: every pixel of
-        // every texture costs five of these lookups. Open addressing over 1024
-        // slots, the multiplier picked for the shortest longest probe.
-        long[] muls = {2654435761L, 2246822519L, 3266489917L, 668265263L, 374761393L, 2870177450L | 1, 1597334677L, 3812015801L};
-        int bestProbes = Integer.MAX_VALUE;
-        long bestMul = muls[0];
-        long[] best = null;
-        for (long mul : muls) {
-            long[] table = new long[1024];
-            java.util.Arrays.fill(table, 0xFFFFFFFFL);
-            int longest = 0;
-            for (Map.Entry<Integer, Integer> e : idByRgb.entrySet()) {
-                long key = e.getKey() & 0xFFFFFFL;
-                int h = (int) (((key * mul) & 0xFFFFFFFFL) >>> 22);
-                int probes = 1;
-                while (table[h] != 0xFFFFFFFFL) {
-                    h = (h + 1) & 1023;
-                    probes++;
-                }
-                table[h] = (key << 8) | (e.getValue() & 255);
-                longest = Math.max(longest, probes);
-            }
-            if (longest < bestProbes) {
-                bestProbes = longest;
-                bestMul = mul;
-                best = table;
-            }
-        }
-        StringBuilder hash = new StringBuilder();
-        for (int i = 0; i < best.length; i++) {
-            if (i > 0) hash.append(',');
-            hash.append(best[i]).append('u');
-        }
         Map<String, String> out = new HashMap<>();
-        out.put("@HASH@", hash.toString());
-        out.put("@HASH_MUL@", Long.toString(bestMul));
-        out.put("@HASH_PROBES@", Integer.toString(bestProbes));
-        out.put("@COUNT@", Integer.toString(idByRgb.size()));
-        out.put("@KEYS@", keys.toString());
-        out.put("@IDS@", ids.toString());
-        out.put("@SYMS@", syms.toString());
-        out.put("@RGBS@", rgbs.toString());
-        out.put("@MARK0@", Integer.toString(mark0));
-        out.put("@MARK1@", Integer.toString(mark1));
+        out.put("@SHIFTS@", hash.packed());
+        out.put("@MUL@", Integer.toUnsignedString(hash.multiplier()));
+        out.put("@MARKS@", rgbById[mark0] + "," + rgbById[mark1]);
+        // Water is base colour 12, in its four brightnesses.
+        out.put("@WATER@", rgbById[48] + "," + rgbById[49] + "," + rgbById[50] + "," + rgbById[51]);
         return out;
     }
 }

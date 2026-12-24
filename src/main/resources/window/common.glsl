@@ -8,13 +8,15 @@
 // textures those layers use. Every pixel is a SYMBOL 0..240, each a map colour
 // of its own: a texel, a number in the header, or a cell's material and light.
 
-const uint SPW_HASH[1024] = uint[](@HASH@);
-const uint SPW_HASH_MUL = @HASH_MUL@u;
-const int SPW_HASH_PROBES = @HASH_PROBES@;
-const int SPW_SYM[256] = int[](@SYMS@);
-const int SPW_RGB[256] = int[](@RGBS@);
-const int SPW_MARK0 = @MARK0@;
-const int SPW_MARK1 = @MARK1@;
+// Which symbol a map colour is, by a perfect hash: the plugin chose the colour
+// for every symbol so that this small table is all it takes. A table of every
+// colour is what the obvious way needs, and a driver copies a table into each
+// of the many places it is read: with one, linking this took half a minute.
+const uint SPW_SHIFTS[32] = uint[](@SHIFTS@);
+const uint SPW_MUL = @MUL@u;
+// The colours that are not symbols: the two that say a map is a window's, and water's four.
+const ivec2 SPW_MARKS = ivec2(@MARKS@);
+const ivec4 SPW_WATER = ivec4(@WATER@);
 
 const int SPW_W = 128;
 const int SPW_D = 63;
@@ -31,24 +33,22 @@ const int CLOUD_FIELDS = 16;
 const int SPW_CLEAR = 240;
 const int SPW_BASE = @BASE@;
 
-// The map colour id of a texel, or -1 for one that is not a map colour: a
-// hash table lookup, usually one read.
-int spw_id(vec4 texel) {
+int spw_key(vec4 texel) {
     ivec3 c = ivec3(round(texel.rgb * 255.0));
-    uint key = uint((c.r << 16) | (c.g << 8) | c.b);
-    uint h = (key * SPW_HASH_MUL) >> 22;
-    for (int i = 0; i < SPW_HASH_PROBES; i++) {
-        uint e = SPW_HASH[h];
-        if (e == 0xFFFFFFFFu) return -1;
-        if ((e >> 8) == key) return int(e & 255u);
-        h = (h + 1u) & 1023u;
-    }
-    return -1;
+    return (c.r << 16) | (c.g << 8) | c.b;
+}
+
+// The symbol a texel is, or -1 where the map is empty. Only right for a map
+// colour, which every other pixel of a window's map is.
+int spw_code(vec4 texel) {
+    if (texel.a < 0.5) return -1;
+    uint x = uint(spw_key(texel)) * SPW_MUL;
+    uint bucket = x >> 25;
+    return int(((x >> 8) + (SPW_SHIFTS[bucket >> 2] >> ((bucket & 3u) * 8u))) & 255u);
 }
 
 int spw_sym(ivec2 p) {
-    int id = spw_id(texelFetch(Sampler0, p, 0));
-    return id < 0 ? -1 : SPW_SYM[id];
+    return spw_code(texelFetch(Sampler0, p, 0));
 }
 
 // The header row, under the two layers.
@@ -58,11 +58,6 @@ int spw_field(int i) {
 
 bool spw_is_window_map() {
     if (textureSize(Sampler0, 0) != ivec2(128, 128)) return false;
-    return spw_id(texelFetch(Sampler0, ivec2(0, SPW_D), 0)) == SPW_MARK0
-        && spw_id(texelFetch(Sampler0, ivec2(1, SPW_D), 0)) == SPW_MARK1;
-}
-
-vec3 spw_rgb(int id) {
-    int c = SPW_RGB[id];
-    return vec3(float((c >> 16) & 255), float((c >> 8) & 255), float(c & 255)) / 255.0;
+    return spw_key(texelFetch(Sampler0, ivec2(0, SPW_D), 0)) == SPW_MARKS.x
+        && spw_key(texelFetch(Sampler0, ivec2(1, SPW_D), 0)) == SPW_MARKS.y;
 }

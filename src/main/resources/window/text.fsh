@@ -95,19 +95,28 @@ const int SH_THIN = 7;
 vec4 spw_texel(int tile, vec2 uv) {
     ivec2 t = ivec2(clamp(floor(uv * 16.0), 0.0, 15.0));
     ivec2 o = ivec2((tile % 8) * 16, 64 + (tile / 8) * 16);
-    int s = spw_sym(o + t);
+    ivec2 b = o + ivec2(t.x - t.x % 2, t.y - t.y % 2);
+    ivec4 q = ivec4(spw_sym(b), spw_sym(b + ivec2(1, 0)), spw_sym(b + ivec2(0, 1)), spw_sym(b + ivec2(1, 1)));
+    // The texel is one of its own block's four.
+    int s = q[t.x % 2 + (t.y % 2) * 2];
     // Luma 0 is a see-through texel.
     if (s < 8 || s >= SPW_CLEAR) return vec4(0.0);
-    ivec2 b = o + ivec2(t.x - t.x % 2, t.y - t.y % 2);
-    int d0 = spw_sym(b) % 8;
-    int d1 = spw_sym(b + ivec2(1, 0)) % 8;
-    int d2 = spw_sym(b + ivec2(0, 1)) % 8;
-    int d3 = spw_sym(b + ivec2(1, 1)) % 8;
+    int d0 = q.x % 8;
+    int d1 = q.y % 8;
+    int d2 = q.z % 8;
+    int d3 = q.w % 8;
     float y = float(s / 8 - 1) / 28.0;
     float cb = float(d0 * 8 + d1) / 63.0 - 0.5;
     float cr = float(d2 * 8 + d3) / 63.0 - 0.5;
     vec3 rgb = vec3(y + 1.402 * cr, y - 0.344136 * cb - 0.714136 * cr, y + 1.772 * cb);
     return vec4(clamp(rgb, 0.0, 1.0), 1.0);
+}
+
+// Whether a texel is see-through, which takes one read rather than four.
+bool spw_hole(int tile, vec2 uv) {
+    ivec2 t = ivec2(clamp(floor(uv * 16.0), 0.0, 15.0));
+    int s = spw_sym(ivec2((tile % 8) * 16, 64 + (tile / 8) * 16) + t);
+    return s < 8 || s >= SPW_CLEAR;
 }
 
 // The far side's own compass: its facing, and across it.
@@ -160,28 +169,26 @@ vec3 spw_plant_offset(ivec3 cell, int code) {
 
 // Whether a grid cell holds a full block, for ambient occlusion: in this map's
 // two layers by its material's number (the full blocks come first), above and
-// below them from the occlusion bits. One texel and one hash read either way.
+// below them from the occlusion bits. One texel either way.
 bool spw_occ(ivec3 c, int slab, int occluders) {
     if (c.x < 0 || c.x >= SPW_W || c.z < 0 || c.z >= SPW_D) return false;
     int q = c.y - slab * SPW_LAYERS;
-    if (q >= 0 && q < SPW_LAYERS) {
-        vec4 texel = texelFetch(Sampler0, ivec2(c.x + q * SPW_W, c.z), 0);
-        if (texel.a < 0.5) return false;
-        int id = spw_id(texel);
-        int s = id < 0 ? -1 : SPW_SYM[id];
-        return s >= 0 && s < SPW_CLEAR && s / 8 < occluders;
-    }
-    if (q == -1 || q == SPW_LAYERS) {
+    if (q < -1 || q > SPW_LAYERS) return false;
+    bool inside = q >= 0 && q < SPW_LAYERS;
+    ivec2 at = ivec2(c.x + q * SPW_W, c.z);
+    int bit = 0;
+    if (!inside) {
         // The bits cover 80 across the middle and 40 deep, as far as occlusion is drawn.
         int ox = c.x - (SPW_W - 80) / 2;
         if (ox < 0 || ox >= 80 || c.z >= 40) return false;
         int idx = (q == -1 ? 0 : 80 * 40) + c.z * 80 + ox;
         int p = idx / 7;
-        int s = spw_sym(ivec2(48 + p % 80, 112 + p / 80));
-        if (s < 0 || s >= 128) return false;
-        return ((s >> (idx - p * 7)) & 1) == 1;
+        at = ivec2(48 + p % 80, 112 + p / 80);
+        bit = idx - p * 7;
     }
-    return false;
+    int s = spw_sym(at);
+    if (s < 0) return false;
+    return inside ? s < SPW_CLEAR && s / 8 < occluders : s < 128 && ((s >> bit) & 1) == 1;
 }
 
 // The game's smooth-lighting ambient occlusion on a face: each corner darkened
@@ -391,9 +398,8 @@ vec4 spw_columns(vec3 o, vec3 rd, vec3 inv, bool canopy) {
                         face = 2;
                     }
                     vec4 tc = texelFetch(Sampler0, ivec2(64 + cell.x, row), 0);
-                    int cid = spw_id(tc);
-                    // Leaves are the canopy map's; water is the water map colour (base 12).
-                    int kind = canopy ? 1 : (cid >= 0 && cid / 4 == 12 ? 0 : 2);
+                    // Leaves are the canopy map's; water is water's own map colour.
+                    int kind = canopy ? 1 : (any(equal(ivec4(spw_key(tc)), SPW_WATER)) ? 0 : 2);
                     vec3 c = tc.rgb;
                     // A side's shade is by the way it faces in the far world: east and west 0.6.
                     bool acrossIsX = spw_far_dir(1).x != 0;
@@ -589,8 +595,7 @@ void spw_window() {
             vec4 texel = texelFetch(Sampler0, ivec2(cell.x + q * SPW_W, cell.z), 0);
             float tOut = min(tNext.x, min(tNext.y, tNext.z));
             if (texel.a > 0.5) {
-                int id = spw_id(texel);
-                int s = id < 0 ? -1 : SPW_SYM[id];
+                int s = spw_code(texel);
                 if (s >= 0 && s < SPW_CLEAR) {
                     int m = s / 8;
                     float level = float(s % 8) * 2.0 + 1.0;
@@ -621,7 +626,7 @@ void spw_window() {
                             vec3 hq = plantO + rd * tp;
                             if (hq.y < 0.0 || hq.y > 1.0 || hq.x < 0.0 || hq.x > 1.0) continue;
                             vec2 puv = vec2(hq.x, 1.0 - hq.y);
-                            if (spw_texel(side, puv).a < 0.5) continue;
+                            if (spw_hole(side, puv)) continue;
                             tf = tp;
                             uv = puv;
                         }
@@ -638,7 +643,7 @@ void spw_window() {
                             vec3 hq = cellO + rd * tp;
                             if (hq.y < 0.0 || hq.y > 1.0) continue;
                             vec2 puv = ax == 0 ? vec2(hq.z, 1.0 - hq.y) : vec2(hq.x, 1.0 - hq.y);
-                            if (spw_texel(side, puv).a < 0.5) continue;
+                            if (spw_hole(side, puv)) continue;
                             tf = tp;
                             uv = puv;
                             nl = vec3(0.0);
@@ -662,7 +667,7 @@ void spw_window() {
                             // Which texture: the ends of a log are its top texture.
                             int endAxis = logAxis == 1 ? 0 : logAxis == 2 ? 2 : 1;
                             tile = fAxis == endAxis ? (nl[fAxis] > 0.0 ? top : bottom) : side;
-                            if (shape == SH_CUTOUT && spw_texel(tile, uv).a < 0.5) {
+                            if (shape == SH_CUTOUT && spw_hole(tile, uv)) {
                                 // Through a gap in the near face to the inside of the far one, as
                                 // the game draws leaves: that is most of what makes a canopy dense.
                                 vec3 tlo2 = (lo - cellO) * inv;
@@ -672,7 +677,7 @@ void spw_window() {
                                 int bAxis = tExit == tx2.x ? 0 : (tExit == tx2.y ? 1 : 2);
                                 vec3 hb = cellO + rd * tExit;
                                 vec2 buv = spw_face_uv(bAxis, hb);
-                                if (spw_texel(tile, buv).a >= 0.5) {
+                                if (!spw_hole(tile, buv)) {
                                     tf = tExit;
                                     fAxisOut = bAxis;
                                     uv = buv;

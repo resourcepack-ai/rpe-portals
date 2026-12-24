@@ -33,13 +33,10 @@ class WindowShaderTest {
     /** A colour table that is no real one, of the right shape. */
     private static Map<String, String> table() {
         Map<String, String> t = new TreeMap<>();
-        t.put("@HASH@", "0u" + ",0u".repeat(1023));
-        t.put("@HASH_MUL@", "2654435761");
-        t.put("@HASH_PROBES@", "3");
-        t.put("@SYMS@", "0" + ",0".repeat(255));
-        t.put("@RGBS@", "0" + ",0".repeat(255));
-        t.put("@MARK0@", "17");
-        t.put("@MARK1@", "42");
+        t.put("@SHIFTS@", "0u" + ",0u".repeat(31));
+        t.put("@MUL@", "2654435761");
+        t.put("@MARKS@", "17,42");
+        t.put("@WATER@", "1,2,3,4");
         return t;
     }
 
