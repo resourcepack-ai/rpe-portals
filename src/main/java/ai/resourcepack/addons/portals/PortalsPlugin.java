@@ -25,6 +25,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Objects;
 
+
 /**
  * Portals: rings of sparks that open onto somewhere else. Mark a place,
  * open a portal in front of you, see the other place through it, walk through.
@@ -47,6 +48,11 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         Words.load(this);
+        if (!(getServer().getPluginManager().getPlugin("RPEngine") instanceof RPEnginePlugin engine) || !engine.isEnabled()) {
+            getLogger().severe(Words.console("engine-missing"));
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         ai.resourcepack.common.banner.StartupBanner banner = ai.resourcepack.common.banner.StartupBanner.begin(this)
                 .name("Portals")
                 .addonOf("RP Engine")
@@ -54,7 +60,6 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
                 .docs("https://resourcepack.ai/docs/rp-engine/portals");
         saveDefaultConfig();
         settings = Settings.read(getConfig());
-        RPEnginePlugin engine = (RPEnginePlugin) Objects.requireNonNull(getServer().getPluginManager().getPlugin("RPEngine"));
         MapColours colours = new MapColours();
         try {
             boolean changed = AddonContent.install(this, engine, NS);
