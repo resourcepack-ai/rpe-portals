@@ -138,7 +138,7 @@ public final class PortalsCommand implements TabExecutor {
         if (args.length > 1) {
             if (!allowed(sender, Placer.PLACE_SIZE)) return;
             try {
-                size = Double.parseDouble(args[1]);
+                size = finite(args[1]);
             } catch (NumberFormatException e) {
                 say(sender, Words.player("usage-place", "label", label));
                 return;
@@ -173,7 +173,7 @@ public final class PortalsCommand implements TabExecutor {
         try {
             PortalOptions.Builder options = PortalOptions.builder()
                     .owner(by == null ? PortalOptions.NO_OWNER : by.getUniqueId());
-            if (args.length == 11) options.size(Double.parseDouble(args[10]));
+            if (args.length == 11) options.size(finite(args[10]));
             plugin.portals().open(placeAt(world, args, 2), placeAt(world, args, 6), options.build(), by);
         } catch (NumberFormatException e) {
             say(sender, Words.player("not-numbers"));
@@ -183,8 +183,8 @@ public final class PortalsCommand implements TabExecutor {
     }
 
     private static PortalPlace placeAt(org.bukkit.World world, String[] a, int i) {
-        Location ground = new Location(world, Double.parseDouble(a[i]), Double.parseDouble(a[i + 1]), Double.parseDouble(a[i + 2]));
-        return PortalPlace.standing(ground, Float.parseFloat(a[i + 3]));
+        Location ground = new Location(world, finite(a[i]), finite(a[i + 1]), finite(a[i + 2]));
+        return PortalPlace.standing(ground, (float) finite(a[i + 3]));
     }
 
     private void help(CommandSender sender, String label) {
@@ -241,5 +241,14 @@ public final class PortalsCommand implements TabExecutor {
             }
         }
         return out;
+    }
+
+    /** A number somebody typed. "NaN" and "Infinity" parse, and are nowhere a thing can be put. */
+    private static double finite(String text) {
+        double value = Double.parseDouble(text.trim());
+        if (!Double.isFinite(value)) {
+            throw new NumberFormatException(text);
+        }
+        return value;
     }
 }
