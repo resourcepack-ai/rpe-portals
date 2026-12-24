@@ -250,7 +250,7 @@ public final class BlockLooks {
         List<JsonObject> elements = new ArrayList<>();
         flatten(model, vars, elements);
         if (elements.isEmpty()) return flat(data, mapColour);
-        int tintColour = tintFor(name, grass, foliage);
+        int tintColour = BlockTints.of(name, grass, foliage);
 
         if (data instanceof MultipleFacing mf && (name.contains("vine") || name.equals("glow_lichen") || name.equals("sculk_vein"))) {
             JsonObject face = firstFace(elements.get(0));
@@ -503,17 +503,6 @@ public final class BlockLooks {
     private static boolean hasHoles(int[] t) {
         for (int c : t) if ((c >>> 24) < 128) return true;
         return false;
-    }
-
-    /** What colour the game tints a block's tinted faces with, as it does for these. */
-    private static int tintFor(String name, int grass, int foliage) {
-        if (name.equals("spruce_leaves")) return 0x619961;
-        if (name.equals("birch_leaves")) return 0x80A755;
-        if (name.equals("lily_pad")) return 0x208030;
-        if (name.contains("leaves") || name.contains("vine")) return foliage;
-        if (name.equals("grass_block") || name.contains("grass") || name.contains("fern") || name.equals("sugar_cane")) return grass;
-        if (name.contains("stem")) return 0xE0C71C;
-        return 0xFFFFFF;
     }
 
     /** The biome colour at a climate, read off the game's own colour map, as the game reads it. */

@@ -120,7 +120,6 @@ dependencies {
     }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.0'
-    testRuntimeOnly('org.spigotmc:spigot-api:1.21.4-R0.1-SNAPSHOT') { transitive = false }
     testRuntimeOnly 'org.yaml:snakeyaml:2.2'
     testRuntimeOnly('com.google.code.gson:gson:2.11.0') { transitive = false }
 }
