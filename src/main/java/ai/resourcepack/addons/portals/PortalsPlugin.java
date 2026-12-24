@@ -45,11 +45,21 @@ public final class PortalsPlugin extends JavaPlugin implements Listener {
     private Crossings crossings;
     private Placer placer;
 
+    /** The Minecraft the window's shaders are written for (WindowShader's pack format). */
+    private static final String GAME = "26.2";
+
     @Override
     public void onEnable() {
         Words.load(this);
         if (!(getServer().getPluginManager().getPlugin("RPEngine") instanceof RPEnginePlugin engine) || !engine.isEnabled()) {
             getLogger().severe(Words.console("engine-missing"));
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        String game = getServer().getBukkitVersion().split("-|\\.build")[0];
+        if (!game.equals(GAME) && !game.startsWith(GAME + ".")) {
+            // Any other game has shaders these replace nothing in, and shows a window's data as a box of noise.
+            getLogger().severe(Words.console("wrong-version", "wanted", GAME, "version", game));
             getServer().getPluginManager().disablePlugin(this);
             return;
         }

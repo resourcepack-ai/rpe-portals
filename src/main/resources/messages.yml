@@ -74,6 +74,7 @@ console:
   tagline: "Portals you can see and walk through."
   commands: "/portals mark, then /portals place"
   engine-missing: "RP Engine isn't here, and it draws the portals. Disabling."
+  wrong-version: "The view through a portal is drawn by Minecraft {wanted}'s own shaders, and this server runs {version}. Disabling."
   content-not-installed: "Could not install the Portals content: {error}"
   no-shader-objects: "This server cannot place 3D shader objects (Minecraft 1.21.4+ is needed); the portals will not draw."
   stray-rings: "Took away {count} stray portal {count:ring|rings}."
